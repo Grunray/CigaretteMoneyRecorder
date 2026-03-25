@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#FFE601</color>
+    <color name="secondary">#340A96</color>
+    <color name="accent">#C90062</color>
+    <color name="text_dark">#333333</color>
+    <color name="text_light">#FFFFFF</color>
+    <color name="gray_light">#F5F5F5</color>
+    <color name="gray_medium">#E0E0E0</color>
+    <color name="accent_gradient_start">#C90062</color>
+    <color name="accent_gradient_end">#E6006F</color>
+</resources>
+

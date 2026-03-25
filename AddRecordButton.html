@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>添加消费记录</title>
+    <style>
+        /* 基础样式与配色 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+        :root {
+            --primary: #FFE601;    /* 主色 */
+            --secondary: #340A96;  /* 辅助色 */
+            --accent: #C90062;     /* 强调色 */
+            --text-dark: #333333;
+            --text-light: #FFFFFF;
+            --gray-light: #F5F5F5;
+            --gray-medium: #E0E0E0;
+        }
+        body {
+            background-color: rgba(0,0,0,0.5); /* 半透明背景 */
+            min-height: 100vh;
+            display: flex;
+            align-items: flex-end; /* 弹窗靠底部显示 */
+            padding: 0 1rem;
+        }
+
+        /* 弹窗容器 */
+        .modal {
+            width: 100%;
+            background-color: var(--text-light);
+            border-radius: 20px 20px 0 0; /* 顶部圆角 */
+            padding: 1.5rem 1.2rem 2rem;
+            box-shadow: 0 -2px 12px rgba(0,0,0,0.1);
+        }
+
+        /* 弹窗标题 */
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        .modal-header h2 {
+            color: var(--secondary);
+            font-size: 1.2rem;
+        }
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-dark);
+            cursor: pointer;
+        }
+
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-dark);
+        }
+        .form-control {
+            width: 100%;
+            padding: 0.9rem;
+            border: 1px solid var(--gray-medium);
+            border-radius: 10px;
+            font-size: 1rem;
+            background-color: var(--gray-light);
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--secondary); /* 聚焦时显示辅助色边框 */
+        }
+
+        /* 日期选择行 */
+        .date-row {
+            display: flex;
+            gap: 0.8rem;
+        }
+        .date-row .form-control {
+            flex: 1;
+        }
+
+        /* 提交按钮 */
+        .submit-btn {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--accent);
+            color: var(--text-light);
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-top: 1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(201,0,98,0.2);
+        }
+
+        /* 底部弧形装饰（与主界面呼应） */
+        .bottom-arc {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background-color: var(--accent);
+            border-top-left-radius: 50% 40%;
+            border-top-right-radius: 50% 40%;
+            z-index: -1; /* 置于弹窗下方 */
+        }
+    </style>
+</head>
+<body>
+    <!-- 弹窗主体 -->
+    <div class="modal">
+        <div class="modal-header">
+            <h2>添加消费记录</h2>
+            <button class="close-btn">×</button>
+        </div>
+
+        <form id="record-form">
+            <!-- 烟名输入 -->
+            <div class="form-group">
+                <label for="cigarette-name">烟名</label>
+                <input type="text" id="cigarette-name" class="form-control" placeholder="例如：XX品牌香烟" required>
+            </div>
+
+            <!-- 金额输入 -->
+            <div class="form-group">
+                <label for="price">总金额（元）</label>
+                <input type="number" id="price" class="form-control" placeholder="0.00" step="0.01" min="0" required>
+            </div>
+
+            <!-- 数量输入 -->
+            <div class="form-group">
+                <label for="count">数量（包）</label>
+                <input type="number" id="count" class="form-control" placeholder="1" min="1" value="1" required>
+            </div>
+
+            <!-- 日期选择 -->
+            <div class="form-group">
+                <label>日期</label>
+                <div class="date-row">
+                    <select id="year" class="form-control" required>
+                        <option value="">年</option>
+                        <!-- 动态填充年份 -->
+                    </select>
+                    <select id="month" class="form-control" required>
+                        <option value="">月</option>
+                        <option value="01">1月</option>
+                        <option value="02">2月</option>
+                        <option value="03">3月</option>
+                        <option value="04">4月</option>
+                        <option value="05">5月</option>
+                        <option value="06">6月</option>
+                        <option value="07">7月</option>
+                        <option value="08">8月</option>
+                        <option value="09">9月</option>
+                        <option value="10">10月</option>
+                        <option value="11">11月</option>
+                        <option value="12">12月</option>
+                    </select>
+                    <select id="day" class="form-control" required>
+                        <option value="">日</option>
+                        <!-- 动态填充日期 -->
+                    </select>
+                </div>
+            </div>
+
+            <!-- 提交按钮 -->
+            <button type="submit" class="submit-btn">保存记录</button>
+        </form>
+    </div>
+
+    <!-- 底部弧形装饰 -->
+    <div class="bottom-arc"></div>
+
+    <script>
+        // 填充年份（近5年）
+        const yearSelect = document.getElementById('year');
+        const currentYear = new Date().getFullYear();
+        for (let i = currentYear; i >= currentYear - 5; i--) {
+            const option = document.createElement('option');
+            option.value = i;
+            option.textContent = i + '年';
+            yearSelect.appendChild(option);
+        }
+
+        // 填充日期（默认31天，实际可根据月份动态调整）
+        const daySelect = document.getElementById('day');
+        for (let i = 1; i <= 31; i++) {
+            const option = document.createElement('option');
+            const day = i < 10 ? '0' + i : i;
+            option.value = day;
+            option.textContent = i + '日';
+            daySelect.appendChild(option);
+        }
+
+        // 设置默认日期为今天
+        const today = new Date();
+        yearSelect.value = today.getFullYear();
+        const month = today.getMonth() + 1;
+        document.getElementById('month').value = month < 10 ? '0' + month : month;
+        const day = today.getDate();
+        daySelect.value = day < 10 ? '0' + day : day;
+
+        // 表单提交处理
+        document.getElementById('record-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // 获取表单数据
+            const formData = {
+                name: document.getElementById('cigarette-name').value,
+                price: document.getElementById('price').value,
+                count: document.getElementById('count').value,
+                date: `${yearSelect.value}-${document.getElementById('month').value}-${daySelect.value}`
+            };
+
+            // 这里可以添加数据验证和保存逻辑
+            console.log('保存记录：', formData);
+            alert('记录添加成功！');
+            
+            // 关闭弹窗（实际项目中可返回主界面）
+            window.close();
+        });
+
+        // 关闭按钮
+        document.querySelector('.close-btn').addEventListener('click', function() {
+            window.close();
+        });
+    </script>
+</body>
+</html>
