@@ -1,15 +1,20 @@
 package com.cigarette.recorder.ui.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.*
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -17,7 +22,13 @@ import com.cigarette.recorder.R
 import com.cigarette.recorder.data.CigaretteRecord
 import com.cigarette.recorder.data.StatsData
 import com.cigarette.recorder.ui.components.*
+import com.cigarette.recorder.ui.theme.Accent
+import com.cigarette.recorder.ui.theme.AccentGradientEnd
+import com.cigarette.recorder.ui.theme.GrayLight
 import com.cigarette.recorder.ui.theme.Primary
+import com.cigarette.recorder.ui.theme.Secondary
+import com.cigarette.recorder.ui.theme.TextDark
+import com.cigarette.recorder.ui.theme.TextLight
 import com.cigarette.recorder.ui.viewmodel.RecordViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,7 +42,10 @@ fun MainScreen(
     selectedDay: Int?
 ) {
     val showAddDialog by viewModel.showAddRecordDialog.collectAsState()
+    val showSmokeDialog by viewModel.showAddSmokingDialog.collectAsState()
     var showHintDialog by remember { mutableStateOf(false) }
+    var activeTabIndex by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
 
     Box(
         modifier = Modifier
@@ -64,60 +78,84 @@ fun MainScreen(
                 )
             )
 
-            // 内容区域（可滚动）
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentPadding = PaddingValues(bottom = 100.dp)
-            ) {
-                item {
-                    StatsCard(stats = stats)
-                }
+            TopSwitchTabs(
+                activeTabIndex = activeTabIndex,
+                onTabSelected = { activeTabIndex = it },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 0.dp)
+            )
 
-                item {
-                    DateFilterSection(
-                        selectedYear = selectedYear,
-                        selectedMonth = selectedMonth,
-                        selectedDay = selectedDay,
-                        onYearSelected = { viewModel.setFilter(it, selectedMonth, selectedDay) },
-                        onMonthSelected = { viewModel.setFilter(selectedYear, it, selectedDay) },
-                        onDaySelected = { viewModel.setFilter(selectedYear, selectedMonth, it) },
-                        onClearFilter = { viewModel.clearFilter() }
-                    )
-                }
+            if (activeTabIndex == 0) {
+                // 烟钱页（原主界面）
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentPadding = PaddingValues(bottom = 100.dp)
+                ) {
+                    item {
+                        StatsCard(stats = stats)
+                    }
 
-                // 历史记录标题
-                item {
-                    Text(
-                        text = stringResource(R.string.recent_records),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = com.cigarette.recorder.ui.theme.Secondary,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                }
+                    item {
+                        DateFilterSection(
+                            selectedYear = selectedYear,
+                            selectedMonth = selectedMonth,
+                            selectedDay = selectedDay,
+                            onYearSelected = { viewModel.setFilter(it, selectedMonth, selectedDay) },
+                            onMonthSelected = { viewModel.setFilter(selectedYear, it, selectedDay) },
+                            onDaySelected = { viewModel.setFilter(selectedYear, selectedMonth, it) },
+                            onClearFilter = { viewModel.clearFilter() }
+                        )
+                    }
 
-                // 记录列表
-                items(records) { record ->
-                    RecordItem(record = record)
+                    item {
+                        Text(
+                            text = stringResource(R.string.recent_records),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Secondary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
+                    }
+
+                    items(records) { record ->
+                        RecordItem(record = record)
+                    }
                 }
+            } else {
+                SmokingCountTabContent(
+                    viewModel = viewModel,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                )
             }
         }
 
-        // 底部弧形装饰
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-        ) {
-            BottomArc()
-            
-            // 添加记录按钮（居中在弧形上方）
-            AddRecordButton(
-                onClick = { viewModel.showAddRecordDialog() },
-                modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
-            )
+        if (activeTabIndex == 0 || activeTabIndex == 1) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+            ) {
+                BottomArc()
+                AddRecordButton(
+                    onClick = {
+                        if (activeTabIndex == 0) {
+                            viewModel.quickAddCigaretteRecord(
+                                context.getString(R.string.quick_record_default)
+                            )
+                        } else {
+                            viewModel.quickAddSmokingCountOnceToday()
+                        }
+                    },
+                    onLongClick = {
+                        if (activeTabIndex == 0) viewModel.showAddRecordDialog()
+                        else viewModel.showAddSmokingDialog()
+                    },
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                )
+            }
         }
 
         // 添加记录弹窗
@@ -126,6 +164,14 @@ fun MainScreen(
             onDismiss = { viewModel.hideAddRecordDialog() },
             onSave = { name, price, quantity, year, month, day ->
                 viewModel.addRecord(name, price, quantity, year, month, day)
+            }
+        )
+
+        AddSmokingCountBottomSheet(
+            isVisible = showSmokeDialog,
+            onDismiss = { viewModel.hideAddSmokingDialog() },
+            onSave = { times, year, month, day ->
+                viewModel.addSmokingCount(times, year, month, day)
             }
         )
 
@@ -147,6 +193,65 @@ fun MainScreen(
                 }
             )
         }
+    }
+}
+
+@Composable
+private fun TopSwitchTabs(
+    activeTabIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tabs = listOf("烟钱", "次数")
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(40.dp)
+    ) {
+        val tabWidth = maxWidth / tabs.size
+        val indicatorOffset by animateDpAsState(targetValue = tabWidth * activeTabIndex, label = "tabIndicator")
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(GrayLight.copy(alpha = 0.55f), shape = MaterialTheme.shapes.medium)
+                .padding(3.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                tabs.forEachIndexed { index, title ->
+                    val isActive = index == activeTabIndex
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(
+                                brush = if (isActive) Brush.horizontalGradient(listOf(Accent, AccentGradientEnd))
+                                else Brush.horizontalGradient(listOf(GrayLight, GrayLight)),
+                                shape = MaterialTheme.shapes.medium
+                            )
+                            .clickable { onTabSelected(index) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = title,
+                            color = if (isActive) TextLight else Secondary,
+                            fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium
+                        )
+                    }
+                    if (index != tabs.lastIndex) Spacer(modifier = Modifier.width(4.dp))
+                }
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .offset(x = indicatorOffset)
+                .width(tabWidth)
+                .padding(horizontal = 8.dp)
+                .height(2.dp)
+                .background(Accent, shape = MaterialTheme.shapes.small)
+        )
     }
 }
 

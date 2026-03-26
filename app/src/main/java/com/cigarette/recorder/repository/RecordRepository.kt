@@ -2,11 +2,13 @@ package com.cigarette.recorder.repository
 
 import com.cigarette.recorder.data.AppDatabase
 import com.cigarette.recorder.data.CigaretteRecord
+import com.cigarette.recorder.data.SmokingCountEntry
 import kotlinx.coroutines.flow.Flow
 import java.util.Calendar
 
 class RecordRepository(private val database: AppDatabase) {
     private val dao = database.recordDao()
+    private val smokingDao = database.smokingCountDao()
 
     fun getAllRecords(): Flow<List<CigaretteRecord>> = dao.getAllRecords()
 
@@ -65,6 +67,15 @@ class RecordRepository(private val database: AppDatabase) {
 
     suspend fun deleteRecord(record: CigaretteRecord) {
         dao.deleteRecord(record)
+    }
+
+    fun getSmokingCountsInRange(startInclusive: Long, endExclusive: Long): Flow<List<SmokingCountEntry>> =
+        smokingDao.getInRange(startInclusive, endExclusive)
+
+    suspend fun insertSmokingCount(entry: SmokingCountEntry): Long = smokingDao.insert(entry)
+
+    suspend fun deleteSmokingCount(entry: SmokingCountEntry) {
+        smokingDao.delete(entry)
     }
 }
 

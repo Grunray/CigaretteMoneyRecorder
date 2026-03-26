@@ -87,3 +87,6 @@ lint/tmp/
 *~
 *.swp
 
+# Local scratch / temp (not for version control)
+Z_temp/
+
