@@ -17,6 +17,9 @@ interface CigaretteRecordDao {
     @Insert
     suspend fun insertRecord(record: CigaretteRecord): Long
 
+    @Update
+    suspend fun updateRecord(record: CigaretteRecord)
+
     @Delete
     suspend fun deleteRecord(record: CigaretteRecord)
 

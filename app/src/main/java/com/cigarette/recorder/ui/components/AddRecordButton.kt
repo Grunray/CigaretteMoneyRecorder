@@ -2,6 +2,7 @@ package com.cigarette.recorder.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -24,32 +25,43 @@ import com.cigarette.recorder.ui.theme.TextLight
 @Composable
 fun AddRecordButton(
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null
 ) {
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .shadow(
-                    elevation = 8.dp,
-                    shape = CircleShape
-                )
-                .clip(CircleShape)
-                .combinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                    role = Role.Button
-                )
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Accent, AccentGradientEnd)
-                    ),
-                    shape = CircleShape
+        val clickModifier = Modifier
+            .size(64.dp)
+            .shadow(
+                elevation = 8.dp,
+                shape = CircleShape
+            )
+            .clip(CircleShape)
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                        role = Role.Button
+                    )
+                } else {
+                    Modifier.clickable(
+                        role = Role.Button,
+                        onClick = onClick
+                    )
+                }
+            )
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Accent, AccentGradientEnd)
                 ),
+                shape = CircleShape
+            )
+
+        Box(
+            modifier = clickModifier,
             contentAlignment = Alignment.Center
         ) {
             Text(

@@ -65,6 +65,10 @@ class RecordRepository(private val database: AppDatabase) {
         return dao.insertRecord(record)
     }
 
+    suspend fun updateRecord(record: CigaretteRecord) {
+        dao.updateRecord(record)
+    }
+
     suspend fun deleteRecord(record: CigaretteRecord) {
         dao.deleteRecord(record)
     }

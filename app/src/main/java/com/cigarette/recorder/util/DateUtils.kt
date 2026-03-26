@@ -5,10 +5,15 @@ import java.util.*
 
 object DateUtils {
     private val dateTimeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+    private val dateTimeSecondsFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
     
     fun formatDateTime(timestamp: Long): String {
         return dateTimeFormat.format(Date(timestamp))
+    }
+
+    fun formatDateTimeSeconds(timestamp: Long): String {
+        return dateTimeSecondsFormat.format(Date(timestamp))
     }
     
     fun formatDate(timestamp: Long): String {

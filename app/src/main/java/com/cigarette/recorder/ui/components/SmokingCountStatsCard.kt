@@ -68,7 +68,7 @@ fun SmokingCountStatsCard(stats: SmokeCountStats) {
                     )
                     SmokeStatCell(
                         label = stringResource(R.string.smoke_avg_times),
-                        value = DecimalFormat("#0.0").format(stats.avgTimes),
+                        value = DecimalFormat("#0.000").format(stats.avgTimes),
                         modifier = Modifier.weight(1f)
                     )
                 }

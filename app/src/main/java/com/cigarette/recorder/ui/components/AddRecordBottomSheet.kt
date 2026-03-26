@@ -15,15 +15,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.cigarette.recorder.R
+import com.cigarette.recorder.data.CigaretteRecord
 import com.cigarette.recorder.ui.theme.*
 import com.cigarette.recorder.util.DateUtils
+import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddRecordBottomSheet(
     isVisible: Boolean,
+    initialRecord: CigaretteRecord? = null,
     onDismiss: () -> Unit,
-    onSave: (String, Float, Int, Int, Int, Int) -> Unit
+    onSave: (existingId: Long?, String, Float, Int, Int, Int, Int) -> Unit
 ) {
     if (!isVisible) return
 
@@ -38,6 +41,27 @@ fun AddRecordBottomSheet(
     var selectedYear by remember { mutableStateOf(currentYear) }
     var selectedMonth by remember { mutableStateOf(currentMonth) }
     var selectedDay by remember { mutableStateOf(currentDay) }
+
+    LaunchedEffect(isVisible, initialRecord) {
+        if (!isVisible) return@LaunchedEffect
+        val r = initialRecord
+        if (r != null) {
+            cigaretteName = r.cigaretteName
+            totalPrice = r.totalPrice.toString()
+            quantity = r.quantity.toString()
+            val cal = Calendar.getInstance().apply { timeInMillis = r.date }
+            selectedYear = cal.get(Calendar.YEAR)
+            selectedMonth = cal.get(Calendar.MONTH) + 1
+            selectedDay = cal.get(Calendar.DAY_OF_MONTH)
+        } else {
+            cigaretteName = ""
+            totalPrice = ""
+            quantity = "1"
+            selectedYear = currentYear
+            selectedMonth = currentMonth
+            selectedDay = currentDay
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -61,7 +85,9 @@ fun AddRecordBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.add_record),
+                        text = stringResource(
+                            if (initialRecord != null) R.string.edit_record else R.string.add_record
+                        ),
                         style = MaterialTheme.typography.titleLarge,
                         color = Secondary,
                         fontWeight = FontWeight.SemiBold
@@ -273,8 +299,15 @@ fun AddRecordBottomSheet(
                         val price = totalPrice.toFloatOrNull() ?: 0f
                         val qty = quantity.toIntOrNull() ?: 1
                         if (cigaretteName.isNotBlank() && price > 0 && qty > 0) {
-                            onSave(cigaretteName, price, qty, selectedYear, selectedMonth, selectedDay)
-                            // 重置表单
+                            onSave(
+                                initialRecord?.id,
+                                cigaretteName,
+                                price,
+                                qty,
+                                selectedYear,
+                                selectedMonth,
+                                selectedDay
+                            )
                             cigaretteName = ""
                             totalPrice = ""
                             quantity = "1"

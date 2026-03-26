@@ -19,9 +19,12 @@ import com.cigarette.recorder.util.DateUtils
 import java.text.DecimalFormat
 
 @Composable
-fun RecordItem(record: CigaretteRecord) {
+fun RecordItem(
+    record: CigaretteRecord,
+    modifier: Modifier = Modifier
+) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         shape = RoundedCornerShape(8.dp),

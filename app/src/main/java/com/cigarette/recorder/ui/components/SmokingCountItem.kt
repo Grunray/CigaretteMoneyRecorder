@@ -41,7 +41,7 @@ fun SmokingCountItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = DateUtils.formatDate(entry.date),
+                text = DateUtils.formatDateTimeSeconds(entry.date),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = TextDark,

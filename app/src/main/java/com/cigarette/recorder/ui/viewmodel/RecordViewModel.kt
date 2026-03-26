@@ -55,9 +55,12 @@ class RecordViewModel(private val repository: RecordRepository) : ViewModel() {
         initialValue = StatsData()
     )
     
-    // 添加记录弹窗状态
+    // 添加 / 编辑消费记录弹窗
     private val _showAddRecordDialog = MutableStateFlow(false)
     val showAddRecordDialog: StateFlow<Boolean> = _showAddRecordDialog.asStateFlow()
+
+    private val _editingCigaretteRecord = MutableStateFlow<CigaretteRecord?>(null)
+    val editingCigaretteRecord: StateFlow<CigaretteRecord?> = _editingCigaretteRecord.asStateFlow()
     
     fun setFilter(year: Int?, month: Int?, day: Int?) {
         _selectedYear.value = year
@@ -72,14 +75,22 @@ class RecordViewModel(private val repository: RecordRepository) : ViewModel() {
     }
     
     fun showAddRecordDialog() {
+        _editingCigaretteRecord.value = null
+        _showAddRecordDialog.value = true
+    }
+
+    fun startEditCigaretteRecord(record: CigaretteRecord) {
+        _editingCigaretteRecord.value = record
         _showAddRecordDialog.value = true
     }
     
     fun hideAddRecordDialog() {
         _showAddRecordDialog.value = false
+        _editingCigaretteRecord.value = null
     }
-    
-    fun addRecord(
+
+    fun saveCigaretteRecord(
+        existingId: Long?,
         cigaretteName: String,
         totalPrice: Float,
         quantity: Int,
@@ -88,24 +99,47 @@ class RecordViewModel(private val repository: RecordRepository) : ViewModel() {
         day: Int
     ) {
         viewModelScope.launch {
+            val preserveTimeFrom = existingId?.let { id ->
+                _editingCigaretteRecord.value?.takeIf { it.id == id }?.date
+            }
             val calendar = Calendar.getInstance().apply {
                 set(Calendar.YEAR, year)
                 set(Calendar.MONTH, month - 1)
                 set(Calendar.DAY_OF_MONTH, day)
-                set(Calendar.HOUR_OF_DAY, 12) // 默认中午12点
-                set(Calendar.MINUTE, 0)
-                set(Calendar.SECOND, 0)
-                set(Calendar.MILLISECOND, 0)
+                if (preserveTimeFrom != null) {
+                    val old = Calendar.getInstance().apply { timeInMillis = preserveTimeFrom }
+                    set(Calendar.HOUR_OF_DAY, old.get(Calendar.HOUR_OF_DAY))
+                    set(Calendar.MINUTE, old.get(Calendar.MINUTE))
+                    set(Calendar.SECOND, old.get(Calendar.SECOND))
+                    set(Calendar.MILLISECOND, old.get(Calendar.MILLISECOND))
+                } else {
+                    set(Calendar.HOUR_OF_DAY, 12)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
             }
-            
-            val record = CigaretteRecord(
-                cigaretteName = cigaretteName,
-                totalPrice = totalPrice,
-                quantity = quantity,
-                date = calendar.timeInMillis
-            )
-            
-            repository.insertRecord(record)
+            val millis = calendar.timeInMillis
+            if (existingId == null) {
+                repository.insertRecord(
+                    CigaretteRecord(
+                        cigaretteName = cigaretteName,
+                        totalPrice = totalPrice,
+                        quantity = quantity,
+                        date = millis
+                    )
+                )
+            } else {
+                repository.updateRecord(
+                    CigaretteRecord(
+                        id = existingId,
+                        cigaretteName = cigaretteName,
+                        totalPrice = totalPrice,
+                        quantity = quantity,
+                        date = millis
+                    )
+                )
+            }
             hideAddRecordDialog()
         }
     }
@@ -136,15 +170,11 @@ class RecordViewModel(private val repository: RecordRepository) : ViewModel() {
         }
     }
 
-    /** 单击底部 +：今日 +1 次抽烟 */
+    /** 单击底部 +：今日 +1 次抽烟（时间为当前时刻，便于列表显示时分秒） */
     fun quickAddSmokingCountOnceToday() {
         viewModelScope.launch {
-            val y = DateUtils.getCurrentYear()
-            val m = DateUtils.getCurrentMonth()
-            val d = DateUtils.getCurrentDay()
-            val dayStart = CalendarDayUtils.startOfDayMillis(y, m, d)
             repository.insertSmokingCount(
-                SmokingCountEntry(date = dayStart, times = 1)
+                SmokingCountEntry(date = Calendar.getInstance().timeInMillis, times = 1)
             )
         }
     }
@@ -316,11 +346,32 @@ class RecordViewModel(private val repository: RecordRepository) : ViewModel() {
     fun addSmokingCount(times: Int, year: Int, month: Int, day: Int) {
         if (times <= 0) return
         viewModelScope.launch {
-            val dayStart = CalendarDayUtils.startOfDayMillis(year, month, day)
             repository.insertSmokingCount(
-                SmokingCountEntry(date = dayStart, times = times)
+                SmokingCountEntry(date = timestampForSmokingEntry(year, month, day), times = times)
             )
             hideAddSmokingDialog()
+        }
+    }
+
+    /** 若所选为今天则用当前时分秒，否则用当日 12:00:00（仍落在该日筛选区间内） */
+    private fun timestampForSmokingEntry(year: Int, month: Int, day: Int): Long {
+        val now = Calendar.getInstance()
+        val sameDay =
+            now.get(Calendar.YEAR) == year &&
+                now.get(Calendar.MONTH) == month - 1 &&
+                now.get(Calendar.DAY_OF_MONTH) == day
+        return if (sameDay) {
+            now.timeInMillis
+        } else {
+            Calendar.getInstance().apply {
+                set(Calendar.YEAR, year)
+                set(Calendar.MONTH, month - 1)
+                set(Calendar.DAY_OF_MONTH, day)
+                set(Calendar.HOUR_OF_DAY, 12)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
         }
     }
 

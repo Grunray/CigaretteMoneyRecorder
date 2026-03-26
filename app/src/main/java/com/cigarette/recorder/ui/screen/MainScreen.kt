@@ -14,7 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,10 +41,10 @@ fun MainScreen(
     selectedDay: Int?
 ) {
     val showAddDialog by viewModel.showAddRecordDialog.collectAsState()
+    val editingCigaretteRecord by viewModel.editingCigaretteRecord.collectAsState()
     val showSmokeDialog by viewModel.showAddSmokingDialog.collectAsState()
     var showHintDialog by remember { mutableStateOf(false) }
     var activeTabIndex by rememberSaveable { mutableIntStateOf(0) }
-    val context = LocalContext.current
 
     Box(
         modifier = Modifier
@@ -118,8 +117,12 @@ fun MainScreen(
                         )
                     }
 
-                    items(records) { record ->
-                        RecordItem(record = record)
+                    items(records, key = { it.id }) { record ->
+                        RecordItemWithContextMenu(
+                            record = record,
+                            onEdit = { viewModel.startEditCigaretteRecord(it) },
+                            onDelete = { viewModel.deleteRecord(it) }
+                        )
                     }
                 }
             } else {
@@ -139,31 +142,36 @@ fun MainScreen(
                     .fillMaxWidth()
             ) {
                 BottomArc()
-                AddRecordButton(
-                    onClick = {
-                        if (activeTabIndex == 0) {
-                            viewModel.quickAddCigaretteRecord(
-                                context.getString(R.string.quick_record_default)
-                            )
-                        } else {
-                            viewModel.quickAddSmokingCountOnceToday()
-                        }
-                    },
-                    onLongClick = {
-                        if (activeTabIndex == 0) viewModel.showAddRecordDialog()
-                        else viewModel.showAddSmokingDialog()
-                    },
-                    modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
-                )
+                if (activeTabIndex == 0) {
+                    AddRecordButton(
+                        onClick = { viewModel.showAddRecordDialog() },
+                        modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                    )
+                } else {
+                    AddRecordButton(
+                        onClick = { viewModel.quickAddSmokingCountOnceToday() },
+                        onLongClick = { viewModel.showAddSmokingDialog() },
+                        modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+                    )
+                }
             }
         }
 
         // 添加记录弹窗
         AddRecordBottomSheet(
             isVisible = showAddDialog,
+            initialRecord = editingCigaretteRecord,
             onDismiss = { viewModel.hideAddRecordDialog() },
-            onSave = { name, price, quantity, year, month, day ->
-                viewModel.addRecord(name, price, quantity, year, month, day)
+            onSave = { existingId, name, price, quantity, year, month, day ->
+                viewModel.saveCigaretteRecord(
+                    existingId,
+                    name,
+                    price,
+                    quantity,
+                    year,
+                    month,
+                    day
+                )
             }
         )
 

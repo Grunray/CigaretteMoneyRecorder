@@ -47,5 +47,8 @@
     <string name="smoke_times_value">%1$d 次</string>
     <string name="smoke_delete_entry">删除</string>
     <string name="quick_record_default">快捷记录</string>
+    <string name="edit_record">编辑消费记录</string>
+    <string name="menu_edit">编辑</string>
+    <string name="menu_delete">删除</string>
 </resources>
 
